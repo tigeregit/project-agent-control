@@ -345,7 +345,12 @@ export async function waitForSession(sessionId: string, timeoutMs = 120_000): Pr
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     const session = locateSession(sessionId).session;
-    if (session.status !== "running") return session;
+    if (session.status !== "running") {
+      // Give a just-finished worker a brief window to close SQLite handles,
+      // which matters on Windows where file locks can linger for a tick.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return locateSession(sessionId).session;
+    }
     await new Promise((resolve) => setTimeout(resolve, 150));
   }
   throw new Error(`Timed out waiting for session ${sessionId}`);

@@ -4,6 +4,25 @@
   "description": "Cross-platform CLI control plane for Claw Agents to manage projects and orchestrate Project Agent sessions.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tigeregit/project-agent-control.git"
+  },
+  "homepage": "https://github.com/tigeregit/project-agent-control#readme",
+  "bugs": {
+    "url": "https://github.com/tigeregit/project-agent-control/issues"
+  },
+  "keywords": [
+    "agent-skills",
+    "claw",
+    "openclaw",
+    "hermes",
+    "pac",
+    "project-agent",
+    "cli",
+    "codex",
+    "claude-code"
+  ],
   "engines": {
     "node": ">=22.13.0"
   },
@@ -16,13 +35,14 @@
     "skills",
     "docs",
     "README.md",
-    "README.zh-CN.md",
-    "PLAN.md"
+    "README.zh-CN.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.tests.json --noEmit",
-    "test": "npm run build && tsc -p tsconfig.tests.json && node --disable-warning=ExperimentalWarning --test dist-tests/tests/*.test.js",
+    "test": "npm run build && tsc -p tsconfig.tests.json && node --disable-warning=ExperimentalWarning --test \"dist-tests/tests/**/*.test.js\"",
+    "validate:skills": "node scripts/validate-skills.mjs",
+    "prepublishOnly": "npm run validate:skills && npm run typecheck && npm run build && npm test",
     "pac": "node --disable-warning=ExperimentalWarning dist/cli/pac.js",
     "pac-ro": "node --disable-warning=ExperimentalWarning dist/cli/pac-ro.js"
   },

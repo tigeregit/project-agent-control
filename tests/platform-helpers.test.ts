@@ -16,7 +16,10 @@ test("path helpers use realpath and reject escapes", () => {
   fs.mkdirSync(inside);
   assert.equal(isPathInside(root, inside), true);
   assert.equal(isPathInside(root, path.join(root, "..")), false);
-  assert.equal(realpathSafe(root), fs.realpathSync(root));
+  const expectedReal = fs.realpathSync.native
+    ? fs.realpathSync.native(root)
+    : fs.realpathSync(root);
+  assert.equal(realpathSafe(root), expectedReal);
 });
 
 test("PAC_HOME override and atomic writes work", () => {
@@ -61,12 +64,15 @@ test("doctor reports Node >= 22.13.0 and CLI help works", () => {
   assert.equal(nodeMeetsMinimum("v22.12.0"), false);
   const ctx = makeTempEnv();
   const doctor = runCli("pac", ["--json", "doctor"], { env: ctx.env });
-  assert.equal(doctor.status, 0, doctor.stderr);
-  assert.equal(doctor.json.ok, true);
+  assert.equal(doctor.status, 0, `${doctor.stderr}\n${doctor.stdout}`);
+  assert.equal(doctor.json.ok, true, `${doctor.stderr}\n${doctor.stdout}`);
   const help = runCli("pac", ["--help"], { env: ctx.env });
   const roHelp = runCli("pac-ro", ["--help"], { env: ctx.env });
   assert.equal(help.status, 0);
   assert.equal(roHelp.status, 0);
   assert.match(help.stdout, /pac doctor/);
   assert.match(roHelp.stdout, /read-only/);
+  assert.doesNotMatch(roHelp.stdout, /\[--cwd/);
+  assert.match(roHelp.stdout, /process\.cwd\(\)/);
+  assert.match(roHelp.stdout, /Rejects --cwd/);
 });

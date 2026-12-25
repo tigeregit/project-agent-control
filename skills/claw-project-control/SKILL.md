@@ -1,6 +1,12 @@
 ---
 name: claw-project-control
 description: Manage directory-scoped projects and orchestrate multiple Project Agents (Codex, Claude Code, Qwen Code, Antigravity, Grok Build, DSH, ZCode) via the `pac` CLI. Use when acting as a Claw Agent concierge for end users.
+license: MIT
+compatibility: Requires Node.js >=22.13.0 and pac/pac-ro CLI. Runs on Windows, macOS, Linux, and WSL2. Live Project Agent sessions also need acpx on PATH.
+metadata:
+  version: "0.1.0"
+  repository: "https://github.com/tigeregit/project-agent-control"
+  author: "tigeregit"
 ---
 
 # Claw Project Control

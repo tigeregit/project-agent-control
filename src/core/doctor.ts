@@ -28,10 +28,14 @@ export function nodeMeetsMinimum(version: string, minimum = "22.13.0"): boolean 
 }
 
 async function versionOf(command: string, args: string[]): Promise<string | null> {
-  if (!commandExists(command) && !resolveExecutable(command)) return null;
+  const resolved = resolveExecutable(command);
+  if (!resolved && !commandExists(command)) return null;
   try {
     const result = await runCommand(command, args, { timeoutMs: 15_000 });
     const text = `${result.stdout}\n${result.stderr}`.trim();
+    if (result.exitCode !== 0) {
+      return null;
+    }
     return text.split(/\r?\n/).find((line) => line.trim()) ?? text;
   } catch {
     return null;
@@ -57,12 +61,17 @@ export async function runDoctor(): Promise<{
       : "Install Node.js 22 LTS (>=22.13.0) so built-in node:sqlite works without C++ build tools.",
   });
 
+  const npmResolved = resolveExecutable("npm");
   const npmVersion = await versionOf("npm", ["-v"]);
   checks.push({
     name: "npm",
     ok: Boolean(npmVersion),
     required: true,
-    detail: npmVersion ?? "npm not found on PATH",
+    detail: npmVersion
+      ? `${npmVersion}${npmResolved ? ` (${npmResolved})` : ""}`
+      : npmResolved
+        ? `npm found at ${npmResolved} but failed to run`
+        : "npm not found on PATH",
     hint: npmVersion ? undefined : "npm ships with the official Node.js installer.",
   });
 

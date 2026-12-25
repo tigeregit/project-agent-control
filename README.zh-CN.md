@@ -99,7 +99,11 @@ pac doctor
 
 WSL2 中请把 Node、`pac`、`acpx` 和 Project Agent 装在同一个 Linux 发行版里。
 
-## 从本仓库安装
+## 安装、升级与卸载
+
+CLI（`pac` / `pac-ro`）和 Agent Skills 可以分开安装。需要可复现环境时请固定版本。
+
+### 从本仓库安装 CLI
 
 ```bash
 npm install
@@ -108,6 +112,115 @@ npm install -g .
 pac doctor
 pac --help
 pac-ro --help
+```
+
+### 从 GitHub 安装 CLI
+
+```bash
+npm install -g github:tigeregit/project-agent-control
+```
+
+固定版本：
+
+```bash
+npm install -g github:tigeregit/project-agent-control#v0.1.0
+```
+
+软件包发布到 npm 之后：
+
+```bash
+npm install -g project-agent-control
+npm install -g project-agent-control@0.1.0
+```
+
+### 升级 CLI
+
+```bash
+npm install -g github:tigeregit/project-agent-control
+# 或在发布到 npm 之后：
+npm install -g project-agent-control@latest
+```
+
+### 卸载 CLI
+
+```bash
+npm uninstall -g project-agent-control
+```
+
+这会移除 `pac` 和 `pac-ro`，但**不会**删除项目元数据。
+
+### 保留或删除 `~/.pac/` 数据
+
+- 保留历史：不要动 `~/.pac/`（或 `$PAC_HOME`）。重新安装 CLI 后会继续使用同一套注册表、回收站和任务记录。
+- 删除历史：确认不再需要项目注册表和软删除项目后，再删除 `~/.pac/`。
+
+```bash
+# 默认：只卸载 CLI，保留数据
+npm uninstall -g project-agent-control
+
+# 卸载 CLI 并删除本机控制面数据
+npm uninstall -g project-agent-control
+rm -rf ~/.pac
+```
+
+Windows PowerShell 可用 `Remove-Item -Recurse -Force "$env:USERPROFILE\.pac"` 删除数据。
+
+### Agent Skills（`npx skills`）
+
+```bash
+npx skills add tigeregit/project-agent-control
+npx skills add tigeregit/project-agent-control@v0.1.0 --skill claw-project-control
+npx skills check
+npx skills update
+npx skills remove claw-project-control
+npx skills remove project-session-reader
+```
+
+用户级安装请加 `-g`。`npx skills check` 只报告更新，不改文件。
+
+### OpenClaw 与 Hermes
+
+OpenClaw 从 Git 安装时要求源码根目录有 `SKILL.md`，因此请先克隆仓库，再安装各个 Skill 目录：
+
+```bash
+git clone https://github.com/tigeregit/project-agent-control.git
+cd project-agent-control
+openclaw skills install ./skills/claw-project-control
+openclaw skills install ./skills/project-session-reader
+```
+
+固定版本时，先 `git checkout v0.1.0` 再执行上述安装命令。Git / 本地安装的 OpenClaw Skill，删除工作区 `skills/` 下对应目录即可卸载。
+
+Hermes：
+
+```bash
+hermes skills install tigeregit/project-agent-control/skills/claw-project-control
+hermes skills install tigeregit/project-agent-control/skills/project-session-reader
+hermes skills check
+hermes skills update
+hermes skills uninstall claw-project-control
+hermes skills uninstall project-session-reader
+```
+
+### 项目工作区内的 Skill
+
+`pac project create` 和 `pac project init-skills` 会把 `project-session-reader` 注入项目。只移除这些注入目录：
+
+```bash
+pac project remove-skills <project>
+```
+
+同一项目里用户自己的其他 Skill 会保留。
+
+### 中国大陆 / 受限网络
+
+```bash
+npm install --registry=https://registry.npmmirror.com
+npm run build
+npm install -g . --registry=https://registry.npmmirror.com
+npm install -g github:tigeregit/project-agent-control --registry=https://registry.npmmirror.com
+npm install -g acpx --registry=https://registry.npmmirror.com
+npx --registry=https://registry.npmmirror.com skills add tigeregit/project-agent-control
 ```
 
 ## 快速开始
@@ -129,7 +242,7 @@ pac-ro read <session_id> --summary
 
 ## 常用命令
 
-项目管理：`create` / `list` / `search` / `inspect` / `move` / `rename` / `archive` / `delete` / `init-skills`。
+项目管理：`create` / `list` / `search` / `inspect` / `move` / `rename` / `archive` / `delete` / `init-skills` / `remove-skills`。
 
 - 默认删除是软删除，目录移到 `~/.pac/trash/`
 - 物理清除必须同时提供 `--purge --confirm <slug>`
@@ -144,8 +257,11 @@ pac-ro read <session_id> --summary
 ## 开发与测试
 
 ```bash
+npm run validate:skills
+npm run typecheck
 npm run build
 npm test
+npm pack --dry-run
 ```
 
 可用环境变量 `PAC_HOME` 覆盖默认的 `~/.pac` 目录。

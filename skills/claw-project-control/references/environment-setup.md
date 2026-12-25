@@ -327,7 +327,9 @@ Git is not required to run `pac doctor` or the `mock` adapter, but it is require
 
 ## 5. Install `acpx`, `pac`, and `pac-ro`
 
-`pac` and `pac-ro` ship in this package. Until the package is published to a public registry, install from the local checkout:
+`pac` and `pac-ro` ship in this package. Until the package is published to a public registry, install from GitHub or a local checkout.
+
+### From a local checkout
 
 ```bash
 # from the project-agent-control repository
@@ -336,6 +338,20 @@ npm run build
 npm install -g .
 pac --version
 pac-ro --version
+```
+
+### From GitHub, including a pinned tag
+
+```bash
+npm install -g github:tigeregit/project-agent-control
+npm install -g github:tigeregit/project-agent-control#v0.1.0
+```
+
+After the package is published to npm:
+
+```bash
+npm install -g project-agent-control
+npm install -g project-agent-control@0.1.0
 ```
 
 ### Global install, default network
@@ -353,6 +369,7 @@ pac doctor --json
 ```bash
 npm install -g acpx --registry=https://registry.npmmirror.com
 npm install -g . --registry=https://registry.npmmirror.com
+npm install -g github:tigeregit/project-agent-control --registry=https://registry.npmmirror.com
 pac doctor --json
 ```
 
@@ -371,7 +388,84 @@ Typical locations:
 
 `pac doctor` checks Node.js version, npm, Git, `acpx`, `pac` / `pac-ro`, built-in `node:sqlite` + FTS5/`trigram`, and that `~/.pac` (or `PAC_HOME`) is writable. Required failures exit non-zero. Optional missing tools (`git`, `acpx`, `zcode`) are warnings so the `mock` adapter can still be used offline.
 
-## 6. Recommended order for a blank Windows PC in Mainland China
+## 6. Upgrade and uninstall
+
+### Upgrade the CLI
+
+```bash
+npm install -g github:tigeregit/project-agent-control
+# or, once published:
+npm install -g project-agent-control@latest
+```
+
+On a restricted network, add `--registry=https://registry.npmmirror.com`.
+
+### Uninstall the CLI
+
+```bash
+npm uninstall -g project-agent-control
+```
+
+Uninstalling the package removes `pac` and `pac-ro`. It leaves project workspaces and `~/.pac/` untouched.
+
+### Keep or remove `~/.pac/` data
+
+- Keep `~/.pac/` (or `$PAC_HOME`) to retain the project registry, trash, and job records for a later reinstall.
+- Delete that directory only after the user confirms the history is no longer needed:
+
+```bash
+rm -rf ~/.pac
+```
+
+Windows PowerShell:
+
+```powershell
+Remove-Item -Recurse -Force "$env:USERPROFILE\.pac"
+```
+
+### Install, check, update, and remove Agent Skills
+
+```bash
+npx skills add tigeregit/project-agent-control
+npx skills add tigeregit/project-agent-control@v0.1.0 --skill claw-project-control
+npx skills check
+npx skills update
+npx skills remove claw-project-control
+npx skills remove project-session-reader
+```
+
+Restricted network:
+
+```bash
+npx --registry=https://registry.npmmirror.com skills add tigeregit/project-agent-control
+```
+
+OpenClaw (clone first; Git installs need `SKILL.md` at the source root):
+
+```bash
+git clone https://github.com/tigeregit/project-agent-control.git
+cd project-agent-control
+git checkout v0.1.0   # optional pin
+openclaw skills install ./skills/claw-project-control
+openclaw skills install ./skills/project-session-reader
+```
+
+Remove a Git/local OpenClaw skill by deleting its directory under the agent workspace `skills/` folder.
+
+Hermes:
+
+```bash
+hermes skills install tigeregit/project-agent-control/skills/claw-project-control
+hermes skills install tigeregit/project-agent-control/skills/project-session-reader
+hermes skills check
+hermes skills update
+hermes skills uninstall claw-project-control
+hermes skills uninstall project-session-reader
+```
+
+Inside a managed project, remove only the injected reader skill with `pac project remove-skills <project>`.
+
+## 7. Recommended order for a blank Windows PC in Mainland China
 
 1. Run the PowerShell preflight checks.
 2. Download the Node.js 22 LTS x64 or arm64 **MSI or zip** from `https://npmmirror.com/mirrors/node/`.
@@ -381,7 +475,7 @@ Typical locations:
 6. Build/install this package, then `npm install -g acpx --registry=https://registry.npmmirror.com`.
 7. Run `pac doctor --json` and only then create the first project.
 
-## 7. Claw Agent behavior
+## 8. Claw Agent behavior
 
 - If any required preflight command fails, stop and repair the environment. Do not improvise a second control plane.
 - Explain each install step in the user's language, but keep Skill files and CLI flags in English.

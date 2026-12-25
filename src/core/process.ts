@@ -34,16 +34,24 @@ export function resolveExecutable(name: string): string | null {
   }
   for (const dir of pathEntries()) {
     const base = path.join(dir, name);
-    if (fs.existsSync(base) && fs.statSync(base).isFile()) {
-      return base;
-    }
     if (WINDOWS) {
+      // Prefer PATHEXT matches so Unix shims named `npm` / `npx` are not spawned.
       for (const ext of windowsExtensions()) {
         const candidate = base + ext;
         if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
           return candidate;
         }
       }
+    }
+    if (fs.existsSync(base) && fs.statSync(base).isFile()) {
+      if (WINDOWS) {
+        const ext = path.extname(base).toUpperCase();
+        const allowed = windowsExtensions().map((item) => item.toUpperCase());
+        if (!allowed.includes(ext)) {
+          continue;
+        }
+      }
+      return base;
     }
   }
   return null;
