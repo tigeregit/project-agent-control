@@ -4,12 +4,31 @@ import path from "node:path";
 import test from "node:test";
 import { makeTempEnv, runCli } from "./helpers.js";
 
-const INJECTED_SKILL_DIRS = [
-  [".agents", "skills", "project-session-reader"],
+const PROJECT_SKILL_DIR = [".agents", "skills", "project-session-reader"];
+const LEGACY_SKILL_DIRS = [
   [".claude", "skills", "project-session-reader"],
   [".qwen", "skills", "project-session-reader"],
   [".codex", "skills", "project-session-reader"],
 ];
+
+test("project create injects project-session-reader only under .agents/skills", () => {
+  const ctx = makeTempEnv();
+  const projectPath = path.join(ctx.root, "agents-only");
+  const created = runCli(
+    "pac",
+    ["--json", "project", "create", "agents-only", "--path", projectPath],
+    { env: ctx.env, cwd: ctx.root },
+  );
+  assert.equal(created.status, 0, created.stderr);
+  assert.equal(
+    fs.existsSync(path.join(projectPath, ".agents", "skills", "project-session-reader", "SKILL.md")),
+    true,
+  );
+  assert.equal(fs.existsSync(path.join(projectPath, ".claude")), false);
+  assert.equal(fs.existsSync(path.join(projectPath, ".codex")), false);
+  assert.equal(fs.existsSync(path.join(projectPath, ".qwen")), false);
+  assert.equal(fs.existsSync(path.join(ctx.root, ".agents")), false);
+});
 
 test("project remove-skills deletes injected skills and keeps unrelated skills", () => {
   const ctx = makeTempEnv();
@@ -30,11 +49,8 @@ test("project remove-skills deletes injected skills and keeps unrelated skills",
   });
   assert.equal(removed.status, 0, removed.stderr);
   assert.equal(removed.json.ok, true);
-  assert.equal(removed.json.removed.length, INJECTED_SKILL_DIRS.length);
-
-  for (const parts of INJECTED_SKILL_DIRS) {
-    assert.equal(fs.existsSync(path.join(projectPath, ...parts)), false);
-  }
+  assert.equal(removed.json.removed.length, 1);
+  assert.equal(fs.existsSync(path.join(projectPath, ...PROJECT_SKILL_DIR)), false);
   assert.equal(fs.existsSync(path.join(unrelated, "SKILL.md")), true);
   assert.equal(fs.existsSync(path.join(projectPath, ".pac", "project.yaml")), true);
 
@@ -46,6 +62,38 @@ test("project remove-skills deletes injected skills and keeps unrelated skills",
     fs.existsSync(path.join(projectPath, ".agents", "skills", "project-session-reader", "SKILL.md")),
     true,
   );
+  assert.equal(fs.existsSync(path.join(projectPath, ".claude")), false);
+});
+
+test("project remove-skills also deletes legacy agent-specific reader copies", () => {
+  const ctx = makeTempEnv();
+  const projectPath = path.join(ctx.root, "legacy-skills");
+  assert.equal(
+    runCli("pac", ["--json", "project", "create", "legacy-skills", "--path", projectPath], {
+      env: ctx.env,
+    }).status,
+    0,
+  );
+
+  for (const parts of LEGACY_SKILL_DIRS) {
+    const dir = path.join(projectPath, ...parts);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "SKILL.md"), "legacy reader\n");
+  }
+  const unrelatedClaude = path.join(projectPath, ".claude", "skills", "keep-me");
+  fs.mkdirSync(unrelatedClaude, { recursive: true });
+  fs.writeFileSync(path.join(unrelatedClaude, "SKILL.md"), "keep\n");
+
+  const removed = runCli("pac", ["--json", "project", "remove-skills", "legacy-skills"], {
+    env: ctx.env,
+  });
+  assert.equal(removed.status, 0, removed.stderr);
+  assert.equal(removed.json.removed.length, 1 + LEGACY_SKILL_DIRS.length);
+  assert.equal(fs.existsSync(path.join(projectPath, ...PROJECT_SKILL_DIR)), false);
+  for (const parts of LEGACY_SKILL_DIRS) {
+    assert.equal(fs.existsSync(path.join(projectPath, ...parts)), false);
+  }
+  assert.equal(fs.existsSync(path.join(unrelatedClaude, "SKILL.md")), true);
 });
 
 test("project remove-skills is idempotent and supports --json", () => {
@@ -62,7 +110,7 @@ test("project remove-skills is idempotent and supports --json", () => {
     env: ctx.env,
   });
   assert.equal(first.status, 0, first.stderr);
-  assert.equal(first.json.removed.length, INJECTED_SKILL_DIRS.length);
+  assert.equal(first.json.removed.length, 1);
 
   const second = runCli("pac", ["--json", "project", "remove-skills", "idempotent-skills"], {
     env: ctx.env,
@@ -70,7 +118,7 @@ test("project remove-skills is idempotent and supports --json", () => {
   assert.equal(second.status, 0, second.stderr);
   assert.equal(second.json.ok, true);
   assert.equal(second.json.removed.length, 0);
-  assert.equal(second.json.missing.length, INJECTED_SKILL_DIRS.length);
+  assert.equal(second.json.missing.length, 1 + LEGACY_SKILL_DIRS.length);
 });
 
 test("project remove-skills refuses a symlink that escapes the project", () => {

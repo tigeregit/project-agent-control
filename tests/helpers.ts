@@ -34,6 +34,7 @@ export function makeTempEnv(): { root: string; pacHome: string; env: NodeJS.Proc
     env: {
       ...process.env,
       PAC_HOME: pacHome,
+      PAC_AGENTS_HOME: path.join(root, ".agents"),
       HOME: root,
       USERPROFILE: root,
     },

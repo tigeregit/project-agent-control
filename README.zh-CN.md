@@ -204,13 +204,30 @@ hermes skills uninstall project-session-reader
 
 ### 项目工作区内的 Skill
 
-`pac project create` 和 `pac project init-skills` 会把 `project-session-reader` 注入项目。只移除这些注入目录：
+`pac project create` 和 `pac project init-skills` 只会把 `project-session-reader` 写到 `<project>/.agents/skills/project-session-reader/SKILL.md`，不会再创建 `.claude/`、`.codex/` 或 `.qwen/` 技能目录。
+
+只移除注入的 reader：
 
 ```bash
 pac project remove-skills <project>
 ```
 
-同一项目里用户自己的其他 Skill 会保留。
+同一项目里用户自己的其他 Skill 会保留。若旧版本还把 reader 复制到了 `.claude/`、`.codex/` 或 `.qwen/`，`remove-skills` 也只会删除这些遗留的 `project-session-reader` 目录。
+
+创建项目时如果不想注入，可加 `--no-skills`。
+
+### 可选的全局 `project-session-reader`
+
+写入用户主目录是**明确选择加入**的。安装本 Skill 套件时应先询问用户；用户未回答或拒绝时，不要安装到 home 目录，继续使用项目内的 `<project>/.agents/skills/`。
+
+```bash
+pac skills install-reader --global
+pac skills remove-reader --global
+```
+
+`install-reader --global` 会写入 `~/.agents/skills/project-session-reader/SKILL.md`。该文件已存在时，`pac project create` 默认不再向项目注入 `.agents/`，除非加上 `--project-skills`。`pac project create` 和 `pac doctor` 都不会自动写入 `~/.agents`。`remove-reader --global` 只删除全局的 `project-session-reader` 目录。
+
+测试或沙箱可用 `PAC_AGENTS_HOME` 覆盖默认的 `~/.agents`（并尊重 `HOME` / `USERPROFILE`）。
 
 ### 中国大陆 / 受限网络
 
@@ -242,7 +259,7 @@ pac-ro read <session_id> --summary
 
 ## 常用命令
 
-项目管理：`create` / `list` / `search` / `inspect` / `move` / `rename` / `archive` / `delete` / `init-skills` / `remove-skills`。
+项目管理：`create` / `list` / `search` / `inspect` / `move` / `rename` / `archive` / `delete` / `init-skills` / `remove-skills`。全局 reader：`pac skills install-reader --global` / `pac skills remove-reader --global`。
 
 - 默认删除是软删除，目录移到 `~/.pac/trash/`
 - 物理清除必须同时提供 `--purge --confirm <slug>`
@@ -264,7 +281,7 @@ npm test
 npm pack --dry-run
 ```
 
-可用环境变量 `PAC_HOME` 覆盖默认的 `~/.pac` 目录。
+可用环境变量 `PAC_HOME` 覆盖默认的 `~/.pac` 目录，用 `PAC_AGENTS_HOME` 覆盖默认的 `~/.agents` 目录。
 
 ## 许可证
 

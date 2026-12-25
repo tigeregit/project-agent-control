@@ -18,6 +18,9 @@ const BOOLEAN_FLAGS = new Set([
   "summary",
   "artifacts",
   "include-tool-output",
+  "global",
+  "no-skills",
+  "project-skills",
 ]);
 
 export function parseArgv(argv: string[]): ParsedArgs {

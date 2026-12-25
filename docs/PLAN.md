@@ -386,12 +386,12 @@ Skill #2（`project-session-reader`）运行在 Project Agent 内部，必须贯
 
 ### 6.4 Skill #2 向各 Project Agent 的自动注入策略
 
-执行 `pac project create` 或 `pac project sync-skills` 时，按各工具约定自动放置/软链接纯英文 `SKILL.md`：
+执行 `pac project create` 或 `pac project sync-skills` 时，只写入通用标准路径的纯英文 `SKILL.md`：
 
-- **通用标准路径**：`<project_root>/.agents/skills/project-session-reader/SKILL.md`（Codex、Qwen Code、OpenCode、Grok Build 等广泛支持）
-- **工具专属路径（按需软链或写入）**：
-  - Claude Code：`<project_root>/.claude/skills/project-session-reader/SKILL.md`
-  - 同时在项目根目录 `AGENTS.md` / `CLAUDE.md` 中追加 3 行只读指引（“当 Prompt 引用历史 `session_id` 时，调用 `pac-ro` 检索，不要凭空猜测历史决策”）。
+- **项目级路径**：`<project_root>/.agents/skills/project-session-reader/SKILL.md`（Codex、Qwen Code、OpenCode、Grok Build、Claude Code 等均可从此处发现）
+- **可选全局路径（必须用户明确同意）**：`~/.agents/skills/project-session-reader/SKILL.md`。安装本 Skill 套件时询问用户；未回答或拒绝则不写入 home 目录。全局已安装时，新建项目默认不再重复注入项目级 `.agents/`。
+- 同时在项目根目录 `AGENTS.md` / `CLAUDE.md` 中追加 3 行只读指引（“当 Prompt 引用历史 `session_id` 时，调用 `pac-ro` 检索，不要凭空猜测历史决策”）。
+- 不再向项目内的 `.claude/`、`.codex/`、`.qwen/` 复制 reader。`pac project remove-skills` 仍会清理旧版本留下的这些 `project-session-reader` 子目录。
 
 ---
 

@@ -2,16 +2,20 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { atomicWriteFile } from "./fs-atomic.js";
-import { isPathInside, realpathSafe } from "./paths.js";
+import { globalAgentsHome, isPathInside, realpathSafe } from "./paths.js";
 
 const INJECTED_SKILL_NAME = "project-session-reader";
 
-export const SKILL_TARGETS = [
-  [".agents", "skills", INJECTED_SKILL_NAME],
+export const PROJECT_SKILL_TARGET = [".agents", "skills", INJECTED_SKILL_NAME] as const;
+
+/** Older pac versions also copied the reader into these agent-specific trees. */
+export const LEGACY_SKILL_TARGETS = [
   [".claude", "skills", INJECTED_SKILL_NAME],
   [".qwen", "skills", INJECTED_SKILL_NAME],
   [".codex", "skills", INJECTED_SKILL_NAME],
 ] as const;
+
+export const SKILL_TARGETS = [PROJECT_SKILL_TARGET, ...LEGACY_SKILL_TARGETS] as const;
 
 const GUIDANCE =
   "When a prompt references a prior session_id, use the project-session-reader skill and `pac-ro list|search|read`. Do not guess historical decisions.\n";
@@ -52,20 +56,37 @@ function ensureGuidanceFile(filePath: string): void {
   atomicWriteFile(filePath, GUIDANCE);
 }
 
+export function projectReaderSkillPath(projectRoot: string): string {
+  return path.join(projectRoot, ...PROJECT_SKILL_TARGET, "SKILL.md");
+}
+
+export function globalReaderSkillDir(): string {
+  return path.join(globalAgentsHome(), "skills", INJECTED_SKILL_NAME);
+}
+
+export function globalReaderSkillPath(): string {
+  return path.join(globalReaderSkillDir(), "SKILL.md");
+}
+
+export function isGlobalReaderInstalled(): boolean {
+  return fs.existsSync(globalReaderSkillPath());
+}
+
+export function ensureProjectGuidance(projectRoot: string): string[] {
+  const agents = path.join(projectRoot, "AGENTS.md");
+  const claude = path.join(projectRoot, "CLAUDE.md");
+  ensureGuidanceFile(agents);
+  ensureGuidanceFile(claude);
+  return [agents, claude];
+}
+
 export function injectProjectSkills(projectRoot: string): string[] {
   const skill = readBundledSkill();
-  const written: string[] = [];
-  for (const parts of SKILL_TARGETS) {
-    const dir = path.join(projectRoot, ...parts);
-    fs.mkdirSync(dir, { recursive: true });
-    const dest = path.join(dir, "SKILL.md");
-    atomicWriteFile(dest, skill);
-    written.push(dest);
-  }
-  ensureGuidanceFile(path.join(projectRoot, "AGENTS.md"));
-  ensureGuidanceFile(path.join(projectRoot, "CLAUDE.md"));
-  written.push(path.join(projectRoot, "AGENTS.md"), path.join(projectRoot, "CLAUDE.md"));
-  return written;
+  const dir = path.join(projectRoot, ...PROJECT_SKILL_TARGET);
+  fs.mkdirSync(dir, { recursive: true });
+  const dest = path.join(dir, "SKILL.md");
+  atomicWriteFile(dest, skill);
+  return [dest, ...ensureProjectGuidance(projectRoot)];
 }
 
 function isLexicallyInside(root: string, candidate: string): boolean {
@@ -73,16 +94,24 @@ function isLexicallyInside(root: string, candidate: string): boolean {
   return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
 }
 
-function assertRemovableSkillDir(projectRoot: string, skillDir: string): void {
-  if (!isLexicallyInside(projectRoot, skillDir)) {
-    throw new Error(`Refusing to remove skill path that escapes the project: ${skillDir}`);
+function isBrokenSymlink(target: string): boolean {
+  try {
+    return fs.lstatSync(target).isSymbolicLink() && !fs.existsSync(target);
+  } catch {
+    return false;
+  }
+}
+
+function assertRemovableSkillDir(root: string, skillDir: string, scope: string): void {
+  if (!isLexicallyInside(root, skillDir)) {
+    throw new Error(`Refusing to remove skill path that escapes the ${scope}: ${skillDir}`);
   }
   if (path.basename(skillDir) !== INJECTED_SKILL_NAME) {
     throw new Error(`Refusing to remove unexpected skill directory: ${skillDir}`);
   }
 
-  const rootReal = realpathSafe(projectRoot);
-  let current = path.resolve(projectRoot);
+  const rootReal = realpathSafe(root);
+  let current = path.resolve(root);
   const relative = path.relative(current, path.resolve(skillDir));
   for (const part of relative.split(path.sep).filter(Boolean)) {
     current = path.join(current, part);
@@ -99,7 +128,7 @@ function assertRemovableSkillDir(projectRoot: string, skillDir: string): void {
       return;
     }
     if (isBrokenSymlink(current) || !isPathInside(rootReal, realpathSafe(current))) {
-      throw new Error(`Refusing to remove skill path that escapes the project: ${skillDir}`);
+      throw new Error(`Refusing to remove skill path that escapes the ${scope}: ${skillDir}`);
     }
   }
 
@@ -108,16 +137,23 @@ function assertRemovableSkillDir(projectRoot: string, skillDir: string): void {
   }
   const real = realpathSafe(skillDir);
   if (!isPathInside(rootReal, real)) {
-    throw new Error(`Refusing to remove skill path that escapes the project: ${skillDir}`);
+    throw new Error(`Refusing to remove skill path that escapes the ${scope}: ${skillDir}`);
   }
 }
 
-function isBrokenSymlink(target: string): boolean {
-  try {
-    return fs.lstatSync(target).isSymbolicLink() && !fs.existsSync(target);
-  } catch {
+function removeSkillDir(root: string, skillDir: string, scope: string): boolean {
+  const present = fs.existsSync(skillDir) || isBrokenSymlink(skillDir);
+  if (!present) {
     return false;
   }
+  assertRemovableSkillDir(root, skillDir, scope);
+  const stat = fs.lstatSync(skillDir);
+  if (stat.isSymbolicLink()) {
+    fs.unlinkSync(skillDir);
+  } else {
+    fs.rmSync(skillDir, { recursive: true, force: true });
+  }
+  return true;
 }
 
 export function removeInjectedProjectSkills(projectRoot: string): {
@@ -132,19 +168,25 @@ export function removeInjectedProjectSkills(projectRoot: string): {
   const missing: string[] = [];
   for (const parts of SKILL_TARGETS) {
     const skillDir = path.join(projectRoot, ...parts);
-    const present = fs.existsSync(skillDir) || isBrokenSymlink(skillDir);
-    if (!present) {
-      missing.push(skillDir);
-      continue;
-    }
-    assertRemovableSkillDir(projectRoot, skillDir);
-    const stat = fs.lstatSync(skillDir);
-    if (stat.isSymbolicLink()) {
-      fs.unlinkSync(skillDir);
+    if (removeSkillDir(projectRoot, skillDir, "project")) {
+      removed.push(skillDir);
     } else {
-      fs.rmSync(skillDir, { recursive: true, force: true });
+      missing.push(skillDir);
     }
-    removed.push(skillDir);
   }
   return { removed, missing };
+}
+
+export function installGlobalReaderSkill(): { path: string; installed: true } {
+  const dest = globalReaderSkillPath();
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  atomicWriteFile(dest, readBundledSkill());
+  return { path: dest, installed: true };
+}
+
+export function removeGlobalReaderSkill(): { path: string; removed: boolean } {
+  const skillDir = globalReaderSkillDir();
+  const agentsHome = globalAgentsHome();
+  const removed = removeSkillDir(agentsHome, skillDir, "global agents directory");
+  return { path: skillDir, removed };
 }

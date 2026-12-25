@@ -18,7 +18,12 @@ import { openSqlite, type SqliteDb } from "./sqlite.js";
 import { parseYaml, stringifyYaml, type YamlMap } from "./yaml.js";
 import type { ProjectDefaults, ProjectRecord, ProjectStatus } from "./types.js";
 import { initSessionsDb } from "./session-store.js";
-import { injectProjectSkills, removeInjectedProjectSkills } from "./skills.js";
+import {
+  ensureProjectGuidance,
+  injectProjectSkills,
+  isGlobalReaderInstalled,
+  removeInjectedProjectSkills,
+} from "./skills.js";
 
 const REGISTRY_SCHEMA = `
 CREATE TABLE IF NOT EXISTS projects (
@@ -228,6 +233,8 @@ export interface CreateProjectOptions {
   notes?: string;
   gitInit?: boolean;
   adopt?: boolean;
+  noSkills?: boolean;
+  projectSkills?: boolean;
   defaults?: ProjectDefaults;
 }
 
@@ -287,12 +294,25 @@ export function createProject(options: CreateProjectOptions): ProjectRecord {
   writeProjectManifest(project);
   initSessionsDb(projectSessionsDbPath(target));
   atomicWriteJson(projectArtifactsPath(target), { artifacts: [] });
-  injectProjectSkills(target);
+  if (shouldInjectProjectSkills(options)) {
+    injectProjectSkills(target);
+  } else if (!options.noSkills) {
+    ensureProjectGuidance(target);
+  }
   if (options.gitInit) {
     spawnSync("git", ["init"], { cwd: target, stdio: "ignore" });
   }
   upsertProject(project);
   return project;
+}
+
+export function shouldInjectProjectSkills(options: {
+  noSkills?: boolean;
+  projectSkills?: boolean;
+} = {}): boolean {
+  if (options.projectSkills) return true;
+  if (options.noSkills) return false;
+  return !isGlobalReaderInstalled();
 }
 
 export function searchProjects(query: string, limit = 20): ProjectRecord[] {

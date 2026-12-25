@@ -463,7 +463,17 @@ hermes skills uninstall claw-project-control
 hermes skills uninstall project-session-reader
 ```
 
-Inside a managed project, remove only the injected reader skill with `pac project remove-skills <project>`.
+Inside a managed project, `pac project create` and `pac project init-skills` write `project-session-reader` only to `<project>/.agents/skills/project-session-reader/SKILL.md`. Remove that injected reader with `pac project remove-skills <project>`. Older pac versions may also have copied the reader into `.claude/`, `.codex/`, or `.qwen/`; `remove-skills` deletes only those leftover `project-session-reader` folders and leaves unrelated skills in place.
+
+### Global `project-session-reader` (opt-in)
+
+When installing this skill suite, **ask the user** whether they want `project-session-reader` installed globally under `~/.agents/skills/`. A global copy lets Project Agents find the reader without a per-project `.agents/` directory.
+
+- If the user agrees, run `pac skills install-reader --global`. That writes `~/.agents/skills/project-session-reader/SKILL.md`.
+- If the user does not answer, or declines, **do not install into the home directory**. Keep the reader project-local under `<project>/.agents/skills/`.
+- `pac project create` and `pac doctor` never write to `~/.agents` on their own.
+- After a global install, `pac project create` skips the per-project `.agents/` copy unless `--project-skills` is passed. `--no-skills` also skips project injection.
+- Remove a global copy with `pac skills remove-reader --global`. That command deletes only `project-session-reader` under `~/.agents/skills/` and leaves unrelated global skills in place.
 
 ## 7. Recommended order for a blank Windows PC in Mainland China
 

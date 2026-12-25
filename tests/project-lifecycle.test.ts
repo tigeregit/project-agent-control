@@ -34,10 +34,9 @@ test("project create/list/search/inspect/rename/move/archive/soft-delete", () =>
     fs.existsSync(path.join(projectPath, ".agents", "skills", "project-session-reader", "SKILL.md")),
     true,
   );
-  assert.equal(
-    fs.existsSync(path.join(projectPath, ".claude", "skills", "project-session-reader", "SKILL.md")),
-    true,
-  );
+  assert.equal(fs.existsSync(path.join(projectPath, ".claude")), false);
+  assert.equal(fs.existsSync(path.join(projectPath, ".codex")), false);
+  assert.equal(fs.existsSync(path.join(projectPath, ".qwen")), false);
 
   const listed = runCli("pac", ["--json", "project", "list"], { env: ctx.env });
   assert.equal(listed.status, 0, listed.stderr);
