@@ -57,10 +57,20 @@ export function runCli(
   } catch {
     json = null;
   }
+  const stdout = result.stdout ?? "";
+  const stderr = result.stderr ?? "";
+  if (result.status !== 0 && !stderr && stdout) {
+    return {
+      status: result.status,
+      stdout,
+      stderr: stdout,
+      json,
+    };
+  }
   return {
     status: result.status,
-    stdout: result.stdout ?? "",
-    stderr: result.stderr ?? "",
+    stdout,
+    stderr,
     json,
   };
 }

@@ -125,7 +125,7 @@ test("mock adapter idle, blocked, resume, async, and cross-agent history", async
     ],
     { env: ctx.env },
   );
-  assert.equal(second.status, 0, second.stderr);
+  assert.equal(second.status, 0, `${second.stderr}\n${second.stdout}`);
   assert.deepEqual(second.json.session.referenced_sessions, [firstId]);
 
   const listed = runCli("pac-ro", ["--json", "list"], { env: ctx.env, cwd: projectPath });

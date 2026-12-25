@@ -5,6 +5,16 @@ suppressSqliteExperimentalWarning();
 
 export type SqliteDb = DatabaseSync;
 
+function isBusyError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /busy|locked/i.test(message);
+}
+
+function sleepMs(ms: number): void {
+  const buffer = new SharedArrayBuffer(4);
+  Atomics.wait(new Int32Array(buffer), 0, 0, ms);
+}
+
 export function openSqlite(
   filePath: string,
   options: { readOnly?: boolean } = {},
@@ -13,16 +23,28 @@ export function openSqlite(
   if (options.readOnly) {
     opts.readOnly = true;
   }
-  const db = new DatabaseSync(filePath, opts);
-  if (!options.readOnly) {
-    db.exec("PRAGMA journal_mode = WAL;");
-    db.exec("PRAGMA foreign_keys = ON;");
-    db.exec("PRAGMA busy_timeout = 5000;");
-  } else {
-    db.exec("PRAGMA query_only = ON;");
-    db.exec("PRAGMA busy_timeout = 5000;");
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    try {
+      const db = new DatabaseSync(filePath, opts);
+      if (!options.readOnly) {
+        db.exec("PRAGMA journal_mode = WAL;");
+        db.exec("PRAGMA foreign_keys = ON;");
+        db.exec("PRAGMA busy_timeout = 5000;");
+      } else {
+        db.exec("PRAGMA query_only = ON;");
+        db.exec("PRAGMA busy_timeout = 5000;");
+      }
+      return db;
+    } catch (error) {
+      lastError = error;
+      if (!isBusyError(error) || attempt === 11) {
+        throw error;
+      }
+      sleepMs(50 * (attempt + 1));
+    }
   }
-  return db;
+  throw lastError;
 }
 
 export function sqliteVersion(db: DatabaseSync): string {
