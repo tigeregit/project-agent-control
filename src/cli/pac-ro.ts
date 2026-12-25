@@ -25,7 +25,7 @@ suppressSqliteExperimentalWarning();
 const HELP = `pac-ro — project-scoped read-only session reader
 
 Usage:
-  pac-ro [--json] [--cwd <dir>] <command> [options]
+  pac-ro [--json] <command> [options]
 
 Commands:
   pac-ro list [--agent <a>] [--limit 20]
@@ -34,8 +34,9 @@ Commands:
                           [--include-tool-output] [--max-chars 6000]
 
 Security:
-  Opens only the current project's .pac/sessions.sqlite in read-only mode.
-  Rejects path traversal, symlink escapes, and cross-project access.
+  Always binds to process.cwd() and the current project's .pac/sessions.sqlite.
+  Opens that database in read-only mode.
+  Rejects --cwd, --project, --db, path traversal, symlink escapes, and cross-project access.
 
   pac-ro --version
   pac-ro --help
@@ -45,10 +46,15 @@ function resolveBoundProject(flags: Record<string, string | boolean>): {
   root: string;
   dbPath: string;
 } {
-  if (flagString(flags, "project") || flagString(flags, "db")) {
+  if (flagString(flags, "project") || flagString(flags, "db") || flags.project === true || flags.db === true) {
     throw new Error("pac-ro does not accept --project or --db. It is bound to the current project.");
   }
-  const start = flagString(flags, "cwd") ?? process.cwd();
+  if (flagString(flags, "cwd") || flags.cwd === true) {
+    throw new Error(
+      "pac-ro does not accept --cwd. It always binds to the current working directory (process.cwd()).",
+    );
+  }
+  const start = process.cwd();
   const startReal = realpathSafe(start);
   const root = findProjectRoot(startReal);
   if (!root) {

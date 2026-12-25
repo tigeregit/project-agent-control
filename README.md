@@ -203,7 +203,7 @@ pac-ro read <session_id> --turns 4:8
 pac-ro read <session_id> --artifacts
 ```
 
-`pac-ro` opens only the current project's `.pac/sessions.sqlite` with `readOnly: true`, resolves the project root with `realpath`, and rejects path traversal or symlink escapes.
+`pac-ro` always binds to `process.cwd()`, opens only the current project's `.pac/sessions.sqlite` with `readOnly: true`, resolves the project root with `realpath`, and rejects `--cwd`, path traversal, or symlink escapes.
 
 Search uses SQLite FTS5 `trigram` for queries of 3+ characters (English and Chinese substrings). Shorter queries fall back to `LIKE`.
 

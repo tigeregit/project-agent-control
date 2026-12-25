@@ -35,7 +35,7 @@ Never dump a full transcript into context. Always go through these three layers:
 
 ## Guardrails
 
-- Scope is the current project directory only. Do not attempt cross-project queries, `--project`, or paths that walk out of this workspace.
+- Scope is the current project directory only. `pac-ro` always binds to the process working directory. Do not pass `--cwd`, `--project`, or `--db`, and do not query another project path.
 - Access is read-only. Never modify `.pac/sessions.sqlite` or any other project's files.
 - If `pac-ro` is missing, stop and report that the control plane is not installed. Do not invent historical decisions.
 - Prefer the smallest read that answers the question. If a search hit is enough, do not open more turns.

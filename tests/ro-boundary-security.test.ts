@@ -32,6 +32,13 @@ test("pac-ro is read-only and bound to the current project", () => {
   });
   assert.notEqual(traversal.status, 0);
 
+  const cwdEscape = runCli("pac-ro", ["--json", "--cwd", projectB, "list"], {
+    env: ctx.env,
+    cwd: projectA,
+  });
+  assert.notEqual(cwdEscape.status, 0);
+  assert.match(cwdEscape.stderr + cwdEscape.stdout, /--cwd|current working directory|process\.cwd/i);
+
   const db = new DatabaseSync(path.join(projectA, ".pac", "sessions.sqlite"), { readOnly: true });
   try {
     assert.throws(() => {

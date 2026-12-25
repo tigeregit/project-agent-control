@@ -72,4 +72,7 @@ test("doctor reports Node >= 22.13.0 and CLI help works", () => {
   assert.equal(roHelp.status, 0);
   assert.match(help.stdout, /pac doctor/);
   assert.match(roHelp.stdout, /read-only/);
+  assert.doesNotMatch(roHelp.stdout, /\[--cwd/);
+  assert.match(roHelp.stdout, /process\.cwd\(\)/);
+  assert.match(roHelp.stdout, /Rejects --cwd/);
 });
