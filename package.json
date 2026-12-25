@@ -1,0 +1,33 @@
+{
+  "name": "project-agent-control",
+  "version": "0.1.0",
+  "description": "Cross-platform CLI control plane for Claw Agents to manage projects and orchestrate Project Agent sessions.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "bin": {
+    "pac": "./dist/cli/pac.js",
+    "pac-ro": "./dist/cli/pac-ro.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "docs",
+    "README.md",
+    "README.zh-CN.md",
+    "PLAN.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.tests.json --noEmit",
+    "test": "npm run build && tsc -p tsconfig.tests.json && node --disable-warning=ExperimentalWarning --test dist-tests/tests/*.test.js",
+    "pac": "node --disable-warning=ExperimentalWarning dist/cli/pac.js",
+    "pac-ro": "node --disable-warning=ExperimentalWarning dist/cli/pac-ro.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "typescript": "^5.7.0"
+  }
+}
