@@ -14,6 +14,7 @@ import {
   moveProject,
   renameProject,
   searchProjects,
+  removeProjectSkills,
   syncProjectSkills,
 } from "../core/project-store.js";
 import {
@@ -52,6 +53,7 @@ Project commands:
   pac project delete <id|slug> [--purge --confirm <slug>]
   pac project init-skills <id|slug>
   pac project sync-skills <id|slug>
+  pac project remove-skills <id|slug>
 
 Session commands:
   pac session create <project> --agent <a> [--model <m>] [--level <l>] [--perm <p>]
@@ -195,6 +197,20 @@ async function handleProject(args: string[], flags: Record<string, string | bool
       const result = syncProjectSkills(id);
       if (json) printJson({ ok: true, ...result });
       else process.stdout.write(`Synced skills for ${result.project.slug}\n`);
+      return;
+    }
+    case "remove-skills": {
+      const id = args[1];
+      if (!id) throw new Error("Usage: pac project remove-skills <id|slug>");
+      const result = removeProjectSkills(id);
+      if (json) printJson({ ok: true, ...result });
+      else {
+        process.stdout.write(
+          `Removed ${result.removed.length} injected skill director${
+            result.removed.length === 1 ? "y" : "ies"
+          } from ${result.project.slug}\n`,
+        );
+      }
       return;
     }
     default:

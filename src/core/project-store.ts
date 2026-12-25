@@ -18,7 +18,7 @@ import { openSqlite, type SqliteDb } from "./sqlite.js";
 import { parseYaml, stringifyYaml, type YamlMap } from "./yaml.js";
 import type { ProjectDefaults, ProjectRecord, ProjectStatus } from "./types.js";
 import { initSessionsDb } from "./session-store.js";
-import { injectProjectSkills } from "./skills.js";
+import { injectProjectSkills, removeInjectedProjectSkills } from "./skills.js";
 
 const REGISTRY_SCHEMA = `
 CREATE TABLE IF NOT EXISTS projects (
@@ -563,4 +563,17 @@ export function syncProjectSkills(idOrSlug: string): { project: ProjectRecord; w
   const project = getProject(idOrSlug);
   const written = injectProjectSkills(project.path);
   return { project, written };
+}
+
+export function removeProjectSkills(idOrSlug: string): {
+  project: ProjectRecord;
+  removed: string[];
+  missing: string[];
+} {
+  const project = getProject(idOrSlug);
+  if (project.status === "deleted") {
+    throw new Error("Cannot remove skills from a deleted project.");
+  }
+  const result = removeInjectedProjectSkills(project.path);
+  return { project, ...result };
 }
