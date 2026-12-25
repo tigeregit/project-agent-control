@@ -1,6 +1,6 @@
 # Claw Agent 控制多 Project Agent 技能套件架构与实施计划（Plan）
 
-> **文档路径**：`/workspace/project-agent-control/PLAN.md`  
+> **文档路径**：`docs/PLAN.md`  
 > **调研核对时间**：2026-12-24（所有开源仓库、协议规范与 CLI 参数均经 2026 年底实时检索与一手文档核对）  
 > **适用对象**：以 OpenClaw / Hermes 等计算机与 IM 入口型 Agent（**Claw Agent**）作为上层管家，统一调度多个面向目录的编码/制作型 Agent（**Project Agent**：Codex、Claude Code、Qwen Code、Antigravity、Grok Build、DSH / DeepSeek Harness、ZCode 等）的工程落地。
 
@@ -401,7 +401,7 @@ Skill #2（`project-session-reader`）运行在 Project Agent 内部，必须贯
 
 ```text
 project-agent-control/
-├── PLAN.md                                    # 本规划文档
+├── docs/PLAN.md                               # 本规划文档
 ├── package.json                               # Node.js >=22.13, TypeScript, better-sqlite3 / node:sqlite
 ├── tsconfig.json
 ├── src/

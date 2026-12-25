@@ -19,7 +19,11 @@ Environment bootstrap (including Mainland China / Windows): [skills/claw-project
 
 If the machine does not already have these tools, follow the Skill reference above. On Windows in Mainland China, prefer the npmmirror Node.js and npm endpoints documented there.
 
-## Install from this repository
+## Install, upgrade, and uninstall
+
+The CLI (`pac` / `pac-ro`) and the Agent Skills can be installed separately. Pin a version when you need a reproducible setup.
+
+### CLI from this repository
 
 ```bash
 npm install
@@ -30,13 +34,113 @@ pac --help
 pac-ro --help
 ```
 
-On a slow or restricted network:
+### CLI from GitHub
+
+```bash
+npm install -g github:tigeregit/project-agent-control
+```
+
+Version-pinned:
+
+```bash
+npm install -g github:tigeregit/project-agent-control#v0.1.0
+```
+
+After the package is published to npm:
+
+```bash
+npm install -g project-agent-control
+npm install -g project-agent-control@0.1.0
+```
+
+### Upgrade the CLI
+
+```bash
+npm install -g github:tigeregit/project-agent-control
+# or, once published:
+npm install -g project-agent-control@latest
+```
+
+### Uninstall the CLI
+
+```bash
+npm uninstall -g project-agent-control
+```
+
+This removes the `pac` and `pac-ro` binaries. It does **not** delete project metadata.
+
+### Keep or remove `~/.pac/` data
+
+- Keep history: leave `~/.pac/` (or `$PAC_HOME`) in place. Reinstalling the CLI reuses the same registry, trash, and jobs.
+- Remove history: after uninstalling the CLI, delete `~/.pac/` only when you no longer need the project registry or soft-deleted projects.
+
+```bash
+# retain data (default)
+npm uninstall -g project-agent-control
+
+# remove CLI and local control-plane data
+npm uninstall -g project-agent-control
+rm -rf ~/.pac
+```
+
+On Windows PowerShell, remove data with `Remove-Item -Recurse -Force "$env:USERPROFILE\.pac"`.
+
+### Agent Skills (`npx skills`)
+
+```bash
+npx skills add tigeregit/project-agent-control
+npx skills add tigeregit/project-agent-control@v0.1.0 --skill claw-project-control
+npx skills check
+npx skills update
+npx skills remove claw-project-control
+npx skills remove project-session-reader
+```
+
+Use `-g` for a user-wide install. `npx skills check` reports updates without changing files.
+
+### OpenClaw and Hermes
+
+OpenClaw Git installs need `SKILL.md` at the source root, so install each skill directory after cloning:
+
+```bash
+git clone https://github.com/tigeregit/project-agent-control.git
+cd project-agent-control
+openclaw skills install ./skills/claw-project-control
+openclaw skills install ./skills/project-session-reader
+```
+
+To pin a tag, `git checkout v0.1.0` before those install commands. Remove a Git/local OpenClaw skill by deleting its directory under the agent workspace `skills/` folder.
+
+Hermes:
+
+```bash
+hermes skills install tigeregit/project-agent-control/skills/claw-project-control
+hermes skills install tigeregit/project-agent-control/skills/project-session-reader
+hermes skills check
+hermes skills update
+hermes skills uninstall claw-project-control
+hermes skills uninstall project-session-reader
+```
+
+### Project workspace skills
+
+`pac project create` and `pac project init-skills` inject `project-session-reader` into the project. Remove only those injected directories with:
+
+```bash
+pac project remove-skills <project>
+```
+
+Unrelated skills in the same project stay in place.
+
+### Mainland China / restricted networks
 
 ```bash
 npm install --registry=https://registry.npmmirror.com
 npm run build
 npm install -g . --registry=https://registry.npmmirror.com
+npm install -g github:tigeregit/project-agent-control --registry=https://registry.npmmirror.com
 npm install -g acpx --registry=https://registry.npmmirror.com
+npx --registry=https://registry.npmmirror.com skills add tigeregit/project-agent-control
 ```
 
 ## Quick start
@@ -63,9 +167,10 @@ pac project rename <id|slug> [--slug <s2>] [--title <t2>]
 pac project archive <id|slug>
 pac project delete <id|slug> [--purge --confirm <slug>]
 pac project init-skills <id|slug>
+pac project remove-skills <id|slug>
 ```
 
-`create` writes `.pac/project.yaml`, `.pac/sessions.sqlite`, and injects `project-session-reader` into `.agents/skills/`, `.claude/skills/`, and related project skill directories. `delete` soft-deletes into `~/.pac/trash/` unless `--purge --confirm <slug>` is given. `move` refuses while any session is `running`.
+`create` writes `.pac/project.yaml`, `.pac/sessions.sqlite`, and injects `project-session-reader` into `.agents/skills/`, `.claude/skills/`, and related project skill directories. `remove-skills` deletes only those injected `project-session-reader` directories. `delete` soft-deletes into `~/.pac/trash/` unless `--purge --confirm <slug>` is given. `move` refuses while any session is `running`.
 
 ## Session commands
 
@@ -113,8 +218,11 @@ Search uses SQLite FTS5 `trigram` for queries of 3+ characters (English and Chin
 ## Development
 
 ```bash
+npm run validate:skills
+npm run typecheck
 npm run build
 npm test
+npm pack --dry-run
 ```
 
 Override the global registry and home directory in tests or sandboxes with `PAC_HOME`.
