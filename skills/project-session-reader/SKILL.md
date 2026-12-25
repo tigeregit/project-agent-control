@@ -1,6 +1,13 @@
 ---
 name: project-session-reader
 description: Read-only progressive search over past sessions within the CURRENT project directory across all Project Agents (Codex, Claude Code, Qwen Code, Antigravity, Grok Build, DSH, ZCode) via `pac-ro`.
+license: MIT
+compatibility: Requires Node.js >=22.13.0 and pac/pac-ro CLI. Runs on Windows, macOS, Linux, and WSL2. Scope is the current project directory; access is read-only through pac-ro.
+metadata:
+  version: "0.1.0"
+  repository: "https://github.com/tigeregit/project-agent-control"
+  author: "tigeregit"
+allowed-tools: Bash(pac-ro:*)
 ---
 
 # Project Session Reader (Read-Only)
