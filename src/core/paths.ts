@@ -10,6 +10,15 @@ export function pacHome(): string {
   return path.join(os.homedir(), ".pac");
 }
 
+/** User-level Agent Skills root (`~/.agents`, or `PAC_AGENTS_HOME` when set). */
+export function globalAgentsHome(): string {
+  const override = process.env.PAC_AGENTS_HOME?.trim();
+  if (override) {
+    return path.resolve(override);
+  }
+  return path.join(os.homedir(), ".agents");
+}
+
 export function registryPath(): string {
   return path.join(pacHome(), "registry.sqlite");
 }

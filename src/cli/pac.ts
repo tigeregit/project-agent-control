@@ -32,6 +32,7 @@ import {
   waitForSession,
 } from "../core/runtime.js";
 import { getProject } from "../core/project-store.js";
+import { installGlobalReaderSkill, removeGlobalReaderSkill } from "../core/skills.js";
 import { syncNativeSessions } from "../sync/native-importer.js";
 
 suppressSqliteExperimentalWarning();
@@ -43,7 +44,7 @@ Usage:
 
 Project commands:
   pac project create <slug> [--path <dir>] [--title <name>] [--domain coding|design|research|ops]
-                            [--tags a,b] [--git-init] [--adopt]
+                            [--tags a,b] [--git-init] [--adopt] [--no-skills] [--project-skills]
   pac project list [--status active|archived|missing] [--tag <t>] [--sort recent|name] [--limit N]
   pac project search <query> [--limit N]
   pac project inspect <id|slug>
@@ -54,6 +55,10 @@ Project commands:
   pac project init-skills <id|slug>
   pac project sync-skills <id|slug>
   pac project remove-skills <id|slug>
+
+Skills commands:
+  pac skills install-reader --global
+  pac skills remove-reader --global
 
 Session commands:
   pac session create <project> --agent <a> [--model <m>] [--level <l>] [--perm <p>]
@@ -104,6 +109,8 @@ async function handleProject(args: string[], flags: Record<string, string | bool
         tags: parseList(flagString(flags, "tags")),
         gitInit: flagBool(flags, "git-init"),
         adopt: flagBool(flags, "adopt"),
+        noSkills: flagBool(flags, "no-skills"),
+        projectSkills: flagBool(flags, "project-skills"),
       });
       if (json) printJson({ ok: true, project });
       else process.stdout.write(`Created project ${project.slug} at ${project.path}\n`);
@@ -215,6 +222,33 @@ async function handleProject(args: string[], flags: Record<string, string | bool
     }
     default:
       throw new Error(`Unknown project command: ${action ?? ""}`);
+  }
+}
+
+function handleSkills(args: string[], flags: Record<string, string | boolean>, json: boolean) {
+  const action = args[0];
+  if (!flagBool(flags, "global")) {
+    throw new Error(`Usage: pac skills ${action ?? "<install-reader|remove-reader>"} --global`);
+  }
+  switch (action) {
+    case "install-reader": {
+      const result = installGlobalReaderSkill();
+      if (json) printJson({ ok: true, ...result });
+      else process.stdout.write(`Installed project-session-reader at ${result.path}\n`);
+      return;
+    }
+    case "remove-reader": {
+      const result = removeGlobalReaderSkill();
+      if (json) printJson({ ok: true, ...result });
+      else if (result.removed) {
+        process.stdout.write(`Removed project-session-reader from ${result.path}\n`);
+      } else {
+        process.stdout.write(`project-session-reader is not installed at ${result.path}\n`);
+      }
+      return;
+    }
+    default:
+      throw new Error(`Unknown skills command: ${action ?? ""}`);
   }
 }
 
@@ -396,6 +430,10 @@ async function main(): Promise<void> {
     }
     if (command === "project") {
       await handleProject(rest, parsed.flags, json);
+      return;
+    }
+    if (command === "skills") {
+      handleSkills(rest, parsed.flags, json);
       return;
     }
     if (command === "session") {

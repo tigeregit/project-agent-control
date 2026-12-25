@@ -29,6 +29,7 @@ Before the first project command on a machine, verify the runtime. Many end user
 5. Git is required for `--git-init` and most coding projects.
 6. On restricted networks, use the Mainland China mirrors and proxy guidance in `references/environment-setup.md` before retrying installs.
 7. Re-run `pac doctor --json` after installation and only continue when required checks pass.
+8. When installing this skill suite, **ask the user** whether they want `project-session-reader` installed globally under `~/.agents/skills/` so individual projects do not need a per-project `.agents/` copy. If the user agrees, run `pac skills install-reader --global`. If the user does not answer, or declines, **do not install into the home directory**. Keep `project-session-reader` project-local under `<project>/.agents/skills/` (the default for `pac project create` and `pac project init-skills`). Never write to `~/.agents` unless the user explicitly opts in. To undo a global install, run `pac skills remove-reader --global`.
 
 Do not start `pac project create` or `pac session send` against a missing runtime.
 

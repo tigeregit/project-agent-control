@@ -124,13 +124,30 @@ hermes skills uninstall project-session-reader
 
 ### Project workspace skills
 
-`pac project create` and `pac project init-skills` inject `project-session-reader` into the project. Remove only those injected directories with:
+`pac project create` and `pac project init-skills` inject `project-session-reader` only at `<project>/.agents/skills/project-session-reader/SKILL.md`. They do not create `.claude/`, `.codex/`, or `.qwen/` skill trees.
+
+Remove only the injected reader with:
 
 ```bash
 pac project remove-skills <project>
 ```
 
-Unrelated skills in the same project stay in place.
+Unrelated skills in the same project stay in place. If an older pac version also copied the reader into `.claude/`, `.codex/`, or `.qwen/`, `remove-skills` deletes only those leftover `project-session-reader` folders.
+
+Pass `--no-skills` on `pac project create` to skip project injection.
+
+### Optional global `project-session-reader`
+
+Installing into the home directory is **opt-in**. Ask before writing `~/.agents`. If the user does not answer, leave the home directory unchanged and keep the reader project-local.
+
+```bash
+pac skills install-reader --global
+pac skills remove-reader --global
+```
+
+`install-reader --global` writes `~/.agents/skills/project-session-reader/SKILL.md`. When that file already exists, `pac project create` skips the per-project `.agents/` copy unless `--project-skills` is passed. `pac project create` and `pac doctor` never write to `~/.agents` automatically. `remove-reader --global` deletes only the global `project-session-reader` directory.
+
+Override the global Agent Skills root in tests or sandboxes with `PAC_AGENTS_HOME` (defaults to `~/.agents`, respecting `HOME` / `USERPROFILE`).
 
 ### Mainland China / restricted networks
 
@@ -158,7 +175,7 @@ Use `--agent codex` (or `claude`, `qwen`, `antigravity`, `grok-build`, `dsh`, `z
 ## Project commands
 
 ```text
-pac project create <slug> [--path <dir>] [--title <name>] [--domain coding|design|research|ops] [--tags a,b] [--git-init] [--adopt]
+pac project create <slug> [--path <dir>] [--title <name>] [--domain coding|design|research|ops] [--tags a,b] [--git-init] [--adopt] [--no-skills] [--project-skills]
 pac project list [--status active|archived|missing] [--tag <t>] [--sort recent|name] [--limit N]
 pac project search <query>
 pac project inspect <id|slug>
@@ -168,9 +185,11 @@ pac project archive <id|slug>
 pac project delete <id|slug> [--purge --confirm <slug>]
 pac project init-skills <id|slug>
 pac project remove-skills <id|slug>
+pac skills install-reader --global
+pac skills remove-reader --global
 ```
 
-`create` writes `.pac/project.yaml`, `.pac/sessions.sqlite`, and injects `project-session-reader` into `.agents/skills/`, `.claude/skills/`, and related project skill directories. `remove-skills` deletes only those injected `project-session-reader` directories. `delete` soft-deletes into `~/.pac/trash/` unless `--purge --confirm <slug>` is given. `move` refuses while any session is `running`.
+`create` writes `.pac/project.yaml`, `.pac/sessions.sqlite`, and injects `project-session-reader` into `.agents/skills/` only. If `~/.agents/skills/project-session-reader/SKILL.md` already exists, `create` skips the per-project copy unless `--project-skills` is passed. `--no-skills` skips injection. `remove-skills` deletes the project `project-session-reader` directory and any leftover copies from older versions. `delete` soft-deletes into `~/.pac/trash/` unless `--purge --confirm <slug>` is given. `move` refuses while any session is `running`.
 
 ## Session commands
 
@@ -225,7 +244,7 @@ npm test
 npm pack --dry-run
 ```
 
-Override the global registry and home directory in tests or sandboxes with `PAC_HOME`.
+Override the global registry and home directory in tests or sandboxes with `PAC_HOME`. Override the global Agent Skills root with `PAC_AGENTS_HOME`.
 
 ## License
 
